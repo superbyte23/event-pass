@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 
-import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Ticket, LayoutDashboard, CalendarDays, LogOut, LogIn, Menu, Search } from "lucide-react";
@@ -47,15 +46,6 @@ function MobileMenu({ onNavigate }) {
       <div className="my-2 border-t border-border" />
       {isAuthenticated ? (
         <>
-          <div className="flex items-center gap-2 px-2 py-2 text-sm font-medium">
-            <Avatar
-              src={user?.image}
-              name={user?.full_name || user?.email}
-              className="w-5 h-5"
-              fallbackClassName="text-[10px]"
-            />
-            <span className="truncate">{user?.full_name || user?.email}</span>
-          </div>
           <button
             onClick={handleLogout}
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -96,15 +86,6 @@ function NavLinks({ onNavigate = undefined }) {
       <div className="h-5 w-px bg-border hidden sm:block" />
       {isAuthenticated ? (
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Avatar
-              src={user?.image}
-              name={user?.full_name || user?.email}
-              className="w-7 h-7"
-              fallbackClassName="text-xs"
-            />
-            <span className="hidden sm:inline max-w-[120px] truncate">{user?.full_name || user?.email}</span>
-          </div>
           <Button variant="ghost" size="sm" onClick={handleLogout} className="text-muted-foreground">
             <LogOut className="w-4 h-4 mr-1.5" /> Sign out
           </Button>
