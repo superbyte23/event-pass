@@ -116,9 +116,9 @@ Bulk ticket emailing is available from `/admin/events/:event/registrations`: sel
 
 **Public:** `/` · `/events` · `/events/:slug` · `/register/:slug` · `/login` · `/find-ticket` · `/checkin/:qrToken` (admin-gated auto check-in)
 
-**Account:** `/my-events` · `/profile` · `/tickets/:registration`
+**Account:** `/my-events` · `/tickets/:registration`
 
-**Admin:** `/admin` · `/admin/events` (+ `/create`, `/:event`, `/:event/edit`, `/:event/registrations`) · `/admin/registrations/:registration` · `/admin/checkin` (QR scanner) · `/admin/users` · `/admin/mail-accounts` · `/admin/settings`
+**Admin:** `/admin` · `/admin/profile` · `/admin/events` (+ `/create`, `/:event`, `/:event/edit`, `/:event/registrations`) · `/admin/registrations/:registration` · `/admin/checkin` (QR scanner) · `/admin/users` · `/admin/mail-accounts` · `/admin/settings`
 
 **API:** `/api/auth/[...nextauth]` · `/api/auth/me` · `/api/entities/[entity]`(+`/[id]`) · `/api/guest-tickets` · `/api/public-settings` · `/api/uploads` · `/api/tickets/[ticket]/image` · `/api/tickets/download/[code]` · `/t/[code]` · `/api/admin/checkin` · `/api/admin/mail-accounts`(+`/[id]`, `/[id]/test`) · `/api/admin/events/[event]/admins`(+`/[admin]`) · `/api/admin/events/[event]/mail-batch`(+`/[batch]`, `/[batch]/process`, `/[batch]/cancel`)
 

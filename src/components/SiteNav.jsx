@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Ticket, LayoutDashboard, CalendarDays, User, LogOut, LogIn, Menu, Search } from "lucide-react";
+import { Ticket, LayoutDashboard, CalendarDays, LogOut, LogIn, Menu, Search } from "lucide-react";
 
 function MobileItem({ to, onNavigate, icon: Icon, children }) {
   const navigate = useNavigate();
@@ -42,22 +42,20 @@ function MobileMenu({ onNavigate }) {
         <MobileItem to="/my-events" onNavigate={onNavigate} icon={Ticket}>My Tickets</MobileItem>
       )}
       {isAuthenticated && user?.role === "admin" && (
-        <MobileItem to="/admin" onNavigate={onNavigate} icon={LayoutDashboard}>Admin</MobileItem>
+        <MobileItem to="/admin" onNavigate={onNavigate} icon={LayoutDashboard}>Dashboard</MobileItem>
       )}
       <div className="my-2 border-t border-border" />
       {isAuthenticated ? (
         <>
-          <MobileItem to="/profile" onNavigate={onNavigate} icon={User}>
-            <span className="flex items-center gap-2">
-              <Avatar
-                src={user?.image}
-                name={user?.full_name || user?.email}
-                className="w-5 h-5"
-                fallbackClassName="text-[10px]"
-              />
-              <span className="truncate">{user?.full_name || "Profile"}</span>
-            </span>
-          </MobileItem>
+          <div className="flex items-center gap-2 px-2 py-2 text-sm font-medium">
+            <Avatar
+              src={user?.image}
+              name={user?.full_name || user?.email}
+              className="w-5 h-5"
+              fallbackClassName="text-[10px]"
+            />
+            <span className="truncate">{user?.full_name || user?.email}</span>
+          </div>
           <button
             onClick={handleLogout}
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -93,20 +91,20 @@ function NavLinks({ onNavigate = undefined }) {
         <button onClick={() => go("/my-events")} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">My Tickets</button>
       )}
       {isAuthenticated && user?.role === "admin" && (
-        <button onClick={() => go("/admin")} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Admin</button>
+        <button onClick={() => go("/admin")} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Dashboard</button>
       )}
       <div className="h-5 w-px bg-border hidden sm:block" />
       {isAuthenticated ? (
         <div className="flex items-center gap-3">
-          <button onClick={() => go("/profile")} className="flex items-center gap-2 text-sm font-medium text-foreground hover:opacity-80 transition-opacity">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Avatar
               src={user?.image}
               name={user?.full_name || user?.email}
               className="w-7 h-7"
               fallbackClassName="text-xs"
             />
-            <span className="hidden sm:inline max-w-[120px] truncate">{user?.full_name || "Account"}</span>
-          </button>
+            <span className="hidden sm:inline max-w-[120px] truncate">{user?.full_name || user?.email}</span>
+          </div>
           <Button variant="ghost" size="sm" onClick={handleLogout} className="text-muted-foreground">
             <LogOut className="w-4 h-4 mr-1.5" /> Sign out
           </Button>

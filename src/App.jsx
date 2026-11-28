@@ -19,7 +19,6 @@ import Login from '@/views/Login';
 import MyEvents from '@/views/MyEvents';
 import Ticket from '@/views/Ticket';
 import FindTicket from '@/views/FindTicket';
-import Profile from '@/views/Profile';
 import AdminDashboard from '@/views/admin/AdminDashboard';
 import AdminEvents from '@/views/admin/AdminEvents';
 import AdminEventCreate from '@/views/admin/AdminEventCreate';
@@ -32,6 +31,7 @@ import AdminRegistrationDetail from '@/views/admin/AdminRegistrationDetail';
 import AdminUsers from '@/views/admin/AdminUsers';
 import AdminMailAccounts from '@/views/admin/AdminMailAccounts';
 import AdminSettings from '@/views/admin/AdminSettings';
+import AdminProfile from '@/views/admin/AdminProfile';
 
 function LoginRedirect() {
   const location = useLocation();
@@ -73,7 +73,6 @@ const AuthenticatedApp = () => {
       {/* Guest (authenticated) */}
       <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>
         <Route path="/my-events" element={<MyEvents />} />
-        <Route path="/profile" element={<Profile />} />
       </Route>
 
       {/* Guests can look up tickets, but opening one requires an account. */}
@@ -106,6 +105,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/mail-accounts" element={<AdminMailAccounts />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
+          <Route path="/admin/profile" element={<AdminProfile />} />
         </Route>
         {/* Standalone admin-gated page that the ticket QR's `/checkin/<token>` URL lands on */}
         <Route path="/checkin/:qrToken" element={<CheckInUrl />} />

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { db } from "@/api/db";
 
-import SiteNav from "@/components/SiteNav";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,7 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { formatDate } from "@/lib/event-utils";
 import { Ticket, LogOut, Mail, ShieldCheck } from "lucide-react";
 
-export default function Profile() {
+export default function AdminProfile() {
   const { user, logout, checkUserAuth } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -46,13 +45,13 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12">
-        <h1 className="text-3xl font-bold tracking-tight">Profile</h1>
-        <p className="mt-1 text-muted-foreground">Your account details.</p>
+    <div className="max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Profile</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Your account details.</p>
+      </div>
 
-        <Card className="mt-8 overflow-hidden">
+        <Card className="overflow-hidden">
           <div className="flex flex-col items-center gap-4 bg-gradient-to-br from-slate-50 to-background p-8 sm:flex-row sm:items-center sm:gap-6">
             <Avatar
               src={user?.image}
@@ -107,7 +106,6 @@ export default function Profile() {
             <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
           </form>
         </Card>
-      </div>
     </div>
   );
 }
