@@ -230,6 +230,11 @@ export const db = {
     },
   },
 
+  profile: {
+    update: (data) =>
+      request(`${API_BASE}/profile`, { method: 'PATCH', body: JSON.stringify(data) }),
+  },
+
   admin: {
     eventAdmins: {
       list: (eventId) =>

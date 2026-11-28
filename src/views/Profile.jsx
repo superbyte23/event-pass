@@ -1,20 +1,48 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
+import { db } from "@/api/db";
 
 import SiteNav from "@/components/SiteNav";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/use-toast";
 import { formatDate } from "@/lib/event-utils";
 import { Ticket, LogOut, Mail, ShieldCheck } from "lucide-react";
 
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, checkUserAuth } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
+  const [fullName, setFullName] = useState(user?.full_name || "");
+  const [image, setImage] = useState(user?.image || "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setFullName(user?.full_name || "");
+    setImage(user?.image || "");
+  }, [user?.full_name, user?.image]);
 
   const handleLogout = () => {
     logout(false);
     navigate("/");
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await db.profile.update({ full_name: fullName, image });
+      await checkUserAuth();
+      toast({ title: "Profile updated." });
+    } catch (e) {
+      toast({ title: "Could not update profile.", description: e?.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -51,6 +79,33 @@ export default function Profile() {
             <Button variant="outline" onClick={() => navigate("/my-events")}><Ticket className="w-4 h-4 mr-1.5" /> My tickets</Button>
             <Button variant="ghost" onClick={handleLogout}><LogOut className="w-4 h-4 mr-1.5" /> Sign out</Button>
           </div>
+        </Card>
+
+        <Card className="mt-6 p-6">
+          <h2 className="text-lg font-semibold">Settings</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Update how your account appears.</p>
+          <form onSubmit={handleSave} className="mt-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="full-name">Full name</Label>
+              <Input
+                id="full-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="photo-url">Photo URL</Label>
+              <Input
+                id="photo-url"
+                type="url"
+                value={image}
+                onChange={(e) => setImage(e.target.value)}
+                placeholder="Leave blank to use your initials"
+              />
+            </div>
+            <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+          </form>
         </Card>
       </div>
     </div>
