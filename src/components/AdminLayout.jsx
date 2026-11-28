@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { LayoutDashboard, CalendarDays, Settings, ArrowLeft, Ticket, ScanLine, Menu, Users, Mail, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Settings, ArrowLeft, Ticket, ScanLine, Menu, Users, Mail, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -19,11 +19,15 @@ const LINKS = [
 const COLLAPSED_LABEL = "pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100";
 
 function MobileMenu({ onNavigate, isActive }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const go = (to) => {
     onNavigate?.();
     navigate(to);
+  };
+  const handleLogout = () => {
+    logout(false);
+    go("/");
   };
   return (
     <div className="mt-2 flex flex-col gap-1">
@@ -51,13 +55,24 @@ function MobileMenu({ onNavigate, isActive }) {
         <Avatar src={user?.image} name={user?.full_name || user?.email} className="h-6 w-6" fallbackClassName="text-[10px]" />
         <span className="truncate">{user?.full_name || user?.email}</span>
       </div>
+      <button
+        onClick={handleLogout}
+        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <LogOut className="w-4 h-4" /> Log out
+      </button>
     </div>
   );
 }
 
 export default function AdminLayout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const handleLogout = () => {
+    logout(false);
+    navigate("/");
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("adminSidebarCollapsed") === "true");
   useEffect(() => { window.localStorage.setItem("adminSidebarCollapsed", String(sidebarCollapsed)); }, [sidebarCollapsed]);
@@ -106,6 +121,16 @@ export default function AdminLayout() {
               <Avatar src={user?.image} name={user?.full_name || user?.email} className="h-6 w-6 shrink-0" fallbackClassName="text-[10px]" />
               {!sidebarCollapsed && <span className="truncate">{user?.full_name || user?.email}</span>}
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label={sidebarCollapsed ? "Log out" : undefined}
+              className={cn("group relative mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground", sidebarCollapsed && "justify-center px-2")}
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              {!sidebarCollapsed && <span>Log out</span>}
+              {sidebarCollapsed && <span className={COLLAPSED_LABEL}>Log out</span>}
+            </button>
           </div>
         </aside>
 
