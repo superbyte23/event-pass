@@ -24,12 +24,35 @@ export function validateProfilePatch(body) {
   }
 
   if (input.image !== undefined) {
-    if (typeof input.image !== 'string' || input.image.trim().length > 2048) {
-      const err = new Error('image must be a string URL of at most 2048 characters.');
+    if (typeof input.image !== 'string') {
+      const err = new Error('image must be a URL string.');
       err.status = 400;
       throw err;
     }
-    patch.image = input.image.trim();
+    const value = input.image.trim();
+    if (value) {
+      // Ticket rendering fetches this URL server-side, so keep it public http(s).
+      let url;
+      try {
+        url = new URL(value);
+      } catch {
+        url = null;
+      }
+      const host = url?.hostname.toLowerCase() || '';
+      const blockedHost =
+        host === 'localhost' ||
+        host.endsWith('.localhost') ||
+        host.endsWith('.local') ||
+        host.endsWith('.internal') ||
+        /^(\d{1,3}\.){3}\d{1,3}$/.test(host) ||
+        host.startsWith('[');
+      if (!url || value.length > 2048 || !/^https?:$/.test(url.protocol) || blockedHost) {
+        const err = new Error('image must be an http(s) URL on a public host.');
+        err.status = 400;
+        throw err;
+      }
+    }
+    patch.image = value;
   }
 
   return patch;

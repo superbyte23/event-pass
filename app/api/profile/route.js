@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/server/session';
 import { validateProfilePatch, updateOwnProfile } from '@/server/profile';
+import { errorResponse } from '@/server/http';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,9 +20,6 @@ export async function PATCH(request) {
     const patch = validateProfilePatch(body);
     return NextResponse.json(await updateOwnProfile(user.id, patch));
   } catch (error) {
-    return NextResponse.json(
-      { message: error?.message || 'Request failed.' },
-      { status: error?.status || 500 },
-    );
+    return errorResponse(error);
   }
 }

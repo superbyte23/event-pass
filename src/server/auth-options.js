@@ -46,8 +46,9 @@ export async function upsertUser({ email, full_name, image }) {
 
   const existing = await User.findOne({ email: normalized });
   if (existing) {
-    if (full_name != null) existing.full_name = full_name;
-    if (image != null) existing.image = image;
+    // Keep values the user edited in their profile; only fill unset fields.
+    if (full_name != null && existing.full_name == null) existing.full_name = full_name;
+    if (image != null && existing.image == null) existing.image = image;
     existing.role = wantsAdmin ? 'admin' : existing.role;
     await existing.save();
     return toPlainUser(existing);
