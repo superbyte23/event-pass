@@ -9,15 +9,14 @@ const SESSION_COOKIES = [
   'next-auth.session-token',
 ];
 
-// JWTs only carry the picture captured at sign-in. A token minted before the
-// account had a Google photo (or by the credentials provider) would otherwise
-// keep a null avatar forever, so fall back to the stored user document.
-async function storedProfileImage(userId) {
+// JWTs carry the name and picture captured at sign-in. Read the stored profile
+// so self-service edits (including a cleared photo) show up without re-login.
+async function storedProfile(userId) {
   if (!userId) return null;
   try {
     await connectDb();
-    const doc = await User.findById(userId).select('image').lean();
-    return doc?.image || null;
+    const doc = await User.findById(userId).select('full_name image').lean();
+    return doc || null;
   } catch {
     return null;
   }
@@ -32,12 +31,12 @@ export async function getSessionUser(req) {
     try {
       const payload = await decode({ token, secret: process.env.AUTH_SECRET });
       if (!payload?.email || !payload.uid) continue;
-      const image = payload.picture || (await storedProfileImage(payload.uid));
+      const profile = await storedProfile(payload.uid);
       return {
         id: payload.uid,
         email: payload.email,
-        full_name: payload.name || null,
-        image,
+        full_name: profile?.full_name || payload.name || null,
+        image: typeof profile?.image === 'string' ? profile.image : (payload.picture || null),
         role: payload.role === 'admin' ? 'admin' : 'user',
       };
     } catch {
