@@ -4,12 +4,11 @@ import { useAuth } from "@/lib/AuthContext";
 import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { LayoutDashboard, CalendarDays, Settings, ArrowLeft, Ticket, ScanLine, Menu, Users, Mail, LogOut, User, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Settings, ArrowLeft, Ticket, ScanLine, Menu, Users, Mail, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/admin/profile", label: "Profile", icon: User },
   { to: "/admin/events", label: "Events", icon: CalendarDays },
   { to: "/admin/checkin", label: "QR Check-in", icon: ScanLine },
   { to: "/admin/users", label: "Admin accounts", icon: Users },
@@ -52,10 +51,14 @@ function MobileMenu({ onNavigate, isActive }) {
       >
         <ArrowLeft className="w-4 h-4" /> Back to site
       </button>
-      <div className="mt-2 flex items-center gap-2 px-2 text-xs text-muted-foreground">
+      <button
+        onClick={() => go("/admin/profile")}
+        aria-label="Profile"
+        className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
         <Avatar src={user?.image} name={user?.full_name || user?.email} className="h-6 w-6" fallbackClassName="text-[10px]" />
         <span className="truncate">{user?.full_name || user?.email}</span>
-      </div>
+      </button>
       <button
         onClick={handleLogout}
         className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -118,10 +121,15 @@ export default function AdminLayout() {
               {!sidebarCollapsed && <span>Back to site</span>}
               {sidebarCollapsed && <span className={COLLAPSED_LABEL}>Back to site</span>}
             </Link>
-            <div className={cn("mt-3 flex items-center gap-2 text-xs text-muted-foreground", sidebarCollapsed ? "justify-center" : "px-3")}>
+            <Link
+              to="/admin/profile"
+              aria-label={sidebarCollapsed ? "Profile" : undefined}
+              className={cn("group relative mt-3 flex items-center gap-2 rounded-lg py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground", sidebarCollapsed ? "justify-center px-2" : "px-3")}
+            >
               <Avatar src={user?.image} name={user?.full_name || user?.email} className="h-6 w-6 shrink-0" fallbackClassName="text-[10px]" />
               {!sidebarCollapsed && <span className="truncate">{user?.full_name || user?.email}</span>}
-            </div>
+              {sidebarCollapsed && <span className={COLLAPSED_LABEL}>Profile</span>}
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
