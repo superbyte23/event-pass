@@ -20,7 +20,7 @@ import TicketPreviewModal from "@/components/TicketPreviewModal";
 import BulkTicketEmailDialog from "@/components/BulkTicketEmailDialog";
 import CheckInActivityDialog from "@/components/CheckInActivityDialog";
 import AdminCheckIn from "@/views/admin/AdminCheckIn";
-import { ArrowLeft, Search, Eye, ChevronLeft, ChevronRight, Download, Upload, Loader2, ScanLine, Activity, Trash2, CheckCheck, XCircle, RefreshCw, X, FileText, Mail, Ticket as TicketIcon, Undo2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Search, Eye, ChevronLeft, ChevronRight, Download, Upload, Loader2, ScanLine, Activity, Trash2, CheckCheck, XCircle, RefreshCw, X, FileText, FileDown, Mail, Ticket as TicketIcon, Undo2, ExternalLink } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/lib/AuthContext";
@@ -449,6 +449,16 @@ export default function AdminRegistrations() {
     URL.revokeObjectURL(url);
   };
 
+  const downloadTemplate = () => {
+    const header = ["Registration", "Email", ...formFields.map((f) => f.label)];
+    const csv = header.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",") + "\n";
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${event?.slug || "registration"}-import-template.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const genToken = () => (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
   const genNumber = () => `REG-${event?.date ? new Date(event.date).getFullYear() : new Date().getFullYear()}-${genToken().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 
@@ -540,7 +550,6 @@ export default function AdminRegistrations() {
 
       const existingEmails = new Set((regs || []).filter((r) => r.guest_email).map((r) => r.guest_email.toLowerCase()));
       const seen = new Set();
-      const emailCounts = new Map(); // Track duplicate emails within this import batch
       const details = [];
       let batch = [];
       let created = 0;
@@ -644,17 +653,6 @@ export default function AdminRegistrations() {
         } else {
           seen.add(dedupeKey);
 
-          // When allowing duplicate emails, make each guest_email unique by appending a counter
-          // This bypasses the DB unique index on { event_id, guest_email }
-          let finalGuestEmail = guestEmail;
-          if (allowDuplicateEmails && guestEmail) {
-            const count = emailCounts.get(guestEmail) || 0;
-            if (count > 0 || existingEmails.has(guestEmail)) {
-              finalGuestEmail = `${guestEmail}#${count + 1}`;
-            }
-            emailCounts.set(guestEmail, count + 1);
-          }
-
           detail.status = "pending";
           detail.reason = "Waiting to save";
           const csvRegistrationNumber =
@@ -665,7 +663,7 @@ export default function AdminRegistrations() {
               event_id: event.id,
               event_name: event.name,
               guest_name: guestName,
-              guest_email: finalGuestEmail,
+              guest_email: guestEmail,
               registration_number: csvRegistrationNumber || genNumber(),
               qr_token: genToken(),
               status: "confirmed",
@@ -752,6 +750,9 @@ export default function AdminRegistrations() {
             <Button size="sm" variant="outline" onClick={openImportModal} disabled={importing || !event} aria-label="Import CSV">
               {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
             </Button>
+            <Button size="sm" variant="outline" onClick={downloadTemplate} disabled={!event} aria-label="Download import template">
+              <FileDown className="w-3.5 h-3.5" />
+            </Button>
           </div>
         </div>
       </div>
@@ -763,6 +764,7 @@ export default function AdminRegistrations() {
           <Button size="sm" variant="outline" onClick={openImportModal} disabled={importing || !event}>
             {importing ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Upload className="w-3.5 h-3.5 mr-1" />} Import CSV
           </Button>
+          <Button size="sm" variant="outline" onClick={downloadTemplate} disabled={!event}><FileDown className="w-3.5 h-3.5 mr-1" /> Template</Button>
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={!rows || rows.length === 0}><Download className="w-3.5 h-3.5 mr-1" /> Export CSV</Button>
           <Button size="sm" variant="outline" onClick={() => setActivityOpen(true)}><Activity className="w-3.5 h-3.5 mr-1" /> Activity</Button>
           {selectedIds.size > 0 && (

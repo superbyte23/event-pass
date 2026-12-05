@@ -146,10 +146,9 @@ async function assertRegistrationCreate(data, user, isImport = false) {
         if (count >= Number(event.max_attendees)) throw new ApiError(403, 'This event is full.');
       }
     }
-    // Friendly duplicate messages. The partial unique indexes remain the hard
-    // backstop below — these just fire before the insert with a clearer reason.
-    // Note: guest_email duplicate check is intentionally omitted here to allow
-    // bulk imports with ordered:false to handle duplicates gracefully.
+    // Friendly duplicate message before the insert; the unique index on
+    // { event_id, user_id } stays the hard backstop. Guest email is not unique
+    // (group bookings share an address, and imports keep the real address).
     if (!isImport && out.user_id) {
       const existing = await Registration.exists({ event_id: out.event_id, user_id: out.user_id });
       if (existing) throw new ApiError(409, 'You are already registered for this event.');

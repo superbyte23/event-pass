@@ -206,19 +206,15 @@ function register(name, schema) {
   return mongoose.models[name] || mongoose.model(name, schema);
 }
 
-// Hard one-ticket-per-event guarantees at the DB level:
-//  - one registration per signed-in user per event (user_id is a string)
-//  - one guest ticket per email per event. `guest_email` is normalized
-//    (trimmed/lowercased) before insert so these indexes stay meaningful.
-// `null` user_id/guest_email are excluded from partial filters, so many
-// anonymous rows never collide with each other.
+// Hard one-ticket-per-event guarantee at the DB level: one registration per
+// signed-in user per event (user_id is a string).
+// TEMPORARY: guest emails are NOT unique, so several attendees can share one
+// address (group bookings) and ticket mail keeps the real address. To restore
+// uniqueness later, re-add the unique { event_id, guest_email } index here and
+// remove the legacy-index cleanup in src/db/index.js.
 registrationSchema.index(
   { event_id: 1, user_id: 1 },
   { unique: true, partialFilterExpression: { user_id: { $type: 'string' } } },
-);
-registrationSchema.index(
-  { event_id: 1, guest_email: 1 },
-  { unique: true, partialFilterExpression: { guest_email: { $exists: true, $type: 'string' } } },
 );
 
 export const User = register('User', userSchema);
