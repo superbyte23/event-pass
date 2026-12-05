@@ -11,13 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { AlertCircle, Crown, Loader2, Trash2, UserPlus, Users } from "lucide-react";
 
@@ -26,25 +19,12 @@ function adminLabel(admin) {
   return admin.fullName ? `${admin.fullName} (${admin.email})` : admin.email || "Unknown admin";
 }
 
-function AdminOption({ admin }) {
-  const name = admin.fullName || admin.email || "Unknown admin";
-  const email = admin.email || "No email";
-  return (
-    <div className="min-w-0">
-      <p className="truncate text-sm font-medium text-foreground">{name}</p>
-      {admin.fullName && admin.email ? (
-        <p className="truncate text-xs text-muted-foreground">{email}</p>
-      ) : null}
-    </div>
-  );
-}
-
 export default function EventAdminsDialog({ eventId, open, onOpenChange, onChanged }) {
   const { toast } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [selectedAdmins, setSelectedAdmins] = useState([]);
+  const [selectedAdminId, setSelectedAdminId] = useState("");
   const [busy, setBusy] = useState(null);
 
   const load = useCallback(async () => {
@@ -54,7 +34,7 @@ export default function EventAdminsDialog({ eventId, open, onOpenChange, onChang
     try {
       const result = await db.admin.eventAdmins.list(eventId);
       setData(result);
-      setSelectedAdmins([]);
+      setSelectedAdminId("");
     } catch (e) {
       const message = e?.message || "Could not load linked admins.";
       setError(message);
@@ -75,37 +55,20 @@ export default function EventAdminsDialog({ eventId, open, onOpenChange, onChang
   };
 
   const handleAdd = async () => {
-    if (selectedAdmins.length === 0) return;
+    if (!selectedAdminId) return;
     setBusy("add");
     setError("");
-    const results = await Promise.allSettled(
-      selectedAdmins.map((adminId) => db.admin.eventAdmins.add(eventId, { adminId })),
-    );
-    const failed = results.filter((result) => result.status === "rejected");
-    const succeeded = results.length - failed.length;
-
-    if (succeeded > 0) {
-      await load();
-      onChanged?.();
-      setSelectedAdmins([]);
-      toast({
-        title: succeeded === 1 ? "Admin linked" : `${succeeded} admins linked`,
-        description:
-          failed.length > 0
-            ? `${failed.length} admin${failed.length === 1 ? "" : "s"} could not be linked.`
-            : undefined,
-      });
-    }
-
-    if (failed.length > 0) {
-      const message = failed[0].reason?.message || "Could not link selected admins.";
+    try {
+      await db.admin.eventAdmins.add(eventId, { adminId: selectedAdminId });
+      setSelectedAdminId("");
+      await finish("add");
+    } catch (e) {
+      const message = e?.message || "Could not link this admin.";
       setError(message);
-      if (succeeded === 0) {
-        toast({ variant: "destructive", title: "Could not link admins", description: message });
-      }
+      toast({ variant: "destructive", title: "Could not link admin", description: message });
+    } finally {
+      setBusy(null);
     }
-
-    setBusy(null);
   };
 
   const handleRemove = async (admin) => {
@@ -227,36 +190,29 @@ export default function EventAdminsDialog({ eventId, open, onOpenChange, onChang
                   </p>
                 ) : (
                   <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                    <div className="min-w-0 sm:flex-1">
-                      <Select multiple value={selectedAdmins} onValueChange={setSelectedAdmins}>
-                        <SelectTrigger className="w-full min-w-0">
-                          <SelectValue placeholder="Choose admins" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {available.map((admin) => (
-                            <SelectItem
-                              key={admin.id}
-                              value={admin.id}
-                              label={adminLabel(admin)}
-                              className="items-start py-2"
-                            >
-                              <AdminOption admin={admin} />
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <select
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      value={selectedAdminId}
+                      onChange={(e) => setSelectedAdminId(e.target.value)}
+                      disabled={Boolean(busy)}
+                      aria-label="Choose an admin to link"
+                    >
+                      <option value="">Choose an admin…</option>
+                      {available.map((admin) => (
+                        <option key={admin.id} value={admin.id}>{adminLabel(admin)}</option>
+                      ))}
+                    </select>
                     <Button
                       className="sm:shrink-0"
                       onClick={handleAdd}
-                      disabled={selectedAdmins.length === 0 || Boolean(busy)}
+                      disabled={!selectedAdminId || Boolean(busy)}
                     >
                       {busy === "add" ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <UserPlus className="h-4 w-4" />
                       )}
-                      Link {selectedAdmins.length > 1 ? `(${selectedAdmins.length})` : ""}
+                      Link
                     </Button>
                   </div>
                 )}

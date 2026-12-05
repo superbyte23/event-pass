@@ -1,6 +1,6 @@
 import { db } from "@/api/db";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { Image } from "@/components/ui/image";
 import { EventStatusBadge, RegStatusBadge } from "@/components/StatusBadge";
 import TicketPreviewModal from "@/components/TicketPreviewModal";
 import EventAdminsDialog from "@/components/EventAdminsDialog";
-import { formatDate, formatDateShort, formatDateTime, timeRangeLabel } from "@/lib/event-utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fieldHasOptions, formatDate, formatDateShort, formatDateTime, timeRangeLabel } from "@/lib/event-utils";
 import { Pencil, Users, UserPlus, ExternalLink, Trash2, Eye, ArrowLeft, Globe, GlobeLock, Ticket as TicketIcon } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
@@ -21,12 +22,50 @@ export default function AdminEventDetail() {
   const [regs, setRegs] = useState([]);
   const [ticketReg, setTicketReg] = useState(null);
   const [adminsOpen, setAdminsOpen] = useState(false);
+  const [breakdownFieldId, setBreakdownFieldId] = useState("");
 
   const load = useCallback(() => {
     db.entities.Event.get(eventId).then(setEvent).catch(() => setEvent(null));
     db.entities.Registration.filter({ event_id: eventId }).then((l) => setRegs(l || [])).catch(() => setRegs([]));
   }, [eventId]);
   useEffect(() => { load(); }, [load]);
+
+  // Any form field can be tallied: option fields use their authored order,
+  // free-text fields (e.g. school typed in) group answers case-insensitively.
+  const breakdownFields = useMemo(() => event?.form_fields || [], [event]);
+  const breakdownField = breakdownFields.find((f) => f.id === breakdownFieldId);
+  const breakdown = useMemo(() => {
+    if (!breakdownField) return { rows: [], unanswered: 0 };
+    const labels = new Map();
+    const tally = new Map();
+    let unanswered = 0;
+    for (const reg of regs) {
+      if (reg.status === "cancelled") continue;
+      const raw = reg.responses?.[breakdownField.id];
+      const values = (Array.isArray(raw) ? raw : raw != null && raw !== "" ? [raw] : [])
+        .map((v) => String(v).trim())
+        .filter(Boolean);
+      if (!values.length) unanswered++;
+      // A checkbox answer can list several options; count the row once per option.
+      for (const value of new Set(values.map((v) => v.toLowerCase()))) {
+        labels.set(value, labels.get(value) || values.find((v) => v.toLowerCase() === value));
+        tally.set(value, (tally.get(value) || 0) + 1);
+      }
+    }
+    const answered = [...tally].map(([key, count]) => ({ label: labels.get(key), count }));
+    let rows;
+    if (fieldHasOptions(breakdownField.type)) {
+      const options = breakdownField.options || [];
+      const known = new Set(options.map((o) => o.toLowerCase()));
+      rows = [
+        ...options.map((option) => ({ label: option, count: tally.get(option.toLowerCase()) || 0 })),
+        ...answered.filter((row) => !known.has(row.label.toLowerCase())),
+      ];
+    } else {
+      rows = answered.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    }
+    return { rows, unanswered };
+  }, [regs, breakdownField]);
 
   if (event === undefined) return <div className="flex h-64 items-center justify-center"><div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin" /></div>;
   if (event === null) return <div className="py-20 text-center text-muted-foreground">Event not found. <Link to="/admin/events" className="text-primary hover:underline">Back to events</Link></div>;
@@ -84,6 +123,51 @@ export default function AdminEventDetail() {
         <Stat label="Remaining" value={remaining ?? "—"} />
         <Stat label="Checked in" value={checkedIn} />
       </div>
+
+      {breakdownFields.length > 0 && (
+        <Card className="p-5">
+          <div className={`flex flex-wrap items-center justify-between gap-3 ${breakdownField ? "mb-4" : ""}`}>
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Field breakdown</h2>
+              <p className="text-xs text-muted-foreground">
+                {breakdownField
+                  ? `Confirmed registrations per ${breakdownField.label || "value"}.`
+                  : "Choose a field to see its totals."}
+              </p>
+            </div>
+            <Select value={breakdownFieldId || "none"} onValueChange={(v) => setBreakdownFieldId(v === "none" ? "" : v)}>
+              <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Select a field" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {breakdownFields.map((f) => (
+                  <SelectItem key={f.id} value={f.id}>{f.label || "Untitled field"}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {breakdownField && (
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {breakdown.rows.map(({ label, count }) => (
+                <div key={label} className="rounded-xl border border-border bg-muted/30 p-4">
+                  <div className="text-2xl font-bold tracking-tight">{count}</div>
+                  <div className="truncate text-xs text-muted-foreground" title={label}>{label}</div>
+                </div>
+              ))}
+              {breakdown.unanswered > 0 && (
+                <div className="rounded-xl border border-dashed border-border p-4">
+                  <div className="text-2xl font-bold tracking-tight text-muted-foreground">{breakdown.unanswered}</div>
+                  <div className="text-xs text-muted-foreground">Not answered</div>
+                </div>
+              )}
+              {breakdown.rows.length === 0 && breakdown.unanswered === 0 && (
+                <p className="col-span-full rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+                  No answers for this field yet.
+                </p>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       <Card className="p-5">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Details</h2>
