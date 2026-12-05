@@ -56,7 +56,7 @@ export default function RegistrationFormDialog({ event, open, onOpenChange, regi
 
   const save = async () => {
     const guestEmail = email.trim().toLowerCase();
-    if (!accountLinked && (!guestEmail || !guestEmail.includes("@"))) {
+    if (!accountLinked && guestEmail && !guestEmail.includes("@")) {
       setError("Enter a valid email address.");
       return;
     }
@@ -66,7 +66,7 @@ export default function RegistrationFormDialog({ event, open, onOpenChange, regi
       const guestName = deriveName(fields, responses);
       if (editing) {
         const data = { guest_name: guestName, responses };
-        if (!accountLinked) data.guest_email = guestEmail;
+        if (!accountLinked) data.guest_email = guestEmail || null;
         await db.entities.Registration.update(registration.id, data);
       } else {
         const [result] = await db.entities.Registration.bulkCreate([
@@ -74,7 +74,7 @@ export default function RegistrationFormDialog({ event, open, onOpenChange, regi
             event_id: event.id,
             event_name: event.name,
             guest_name: guestName,
-            guest_email: guestEmail,
+            guest_email: guestEmail || null,
             registration_number: newRegistrationNumber(event),
             qr_token: randomToken(),
             status: "confirmed",
@@ -110,7 +110,7 @@ export default function RegistrationFormDialog({ event, open, onOpenChange, regi
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="registration-email">
-              Email {!accountLinked && <span className="text-rose-500">*</span>}
+              Email {!accountLinked && <span className="font-normal text-muted-foreground">(optional)</span>}
             </Label>
             <Input
               id="registration-email"
