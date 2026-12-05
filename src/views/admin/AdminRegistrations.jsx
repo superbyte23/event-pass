@@ -501,9 +501,10 @@ export default function AdminRegistrations() {
       const headerRow = hasHeader ? firstRow : null;
       const dataRows = hasHeader ? rows.slice(1) : rows;
 
-      // Map CSV column index -> form field ID, plus find email column
+      // Map CSV column index -> form field ID, plus find email/registration columns
       const columnToField = {};
       let emailColumnIdx = null;
+      let registrationColumnIdx = null;
 
       if (headerRow) {
         headerRow.forEach((col, idx) => {
@@ -512,7 +513,8 @@ export default function AdminRegistrations() {
             // Keep the first "Email" column; a form field could share the label.
             if (emailColumnIdx === null) emailColumnIdx = idx;
           } else if (colLower === "registration") {
-            // Ignored on import; kept so column indices stay aligned.
+            // Reuse the exported registration number; generated per row when blank.
+            if (registrationColumnIdx === null) registrationColumnIdx = idx;
           } else {
             const field = formFields.find((f) => f.label.toLowerCase() === colLower);
             if (field) columnToField[idx] = field.id;
@@ -525,6 +527,7 @@ export default function AdminRegistrations() {
         const expectedNoReg = 1 + formFields.length;
 
         if (numCols === expectedWithReg) {
+          registrationColumnIdx = 0;
           emailColumnIdx = 1;
           formFields.forEach((f, idx) => { columnToField[idx + 2] = f.id; });
         } else if (numCols === expectedNoReg) {
@@ -654,6 +657,8 @@ export default function AdminRegistrations() {
 
           detail.status = "pending";
           detail.reason = "Waiting to save";
+          const csvRegistrationNumber =
+            registrationColumnIdx !== null ? (r[registrationColumnIdx] || "").trim() : "";
           batch.push({
             detailIndex: details.length,
             payload: {
@@ -661,7 +666,7 @@ export default function AdminRegistrations() {
               event_name: event.name,
               guest_name: guestName,
               guest_email: finalGuestEmail,
-              registration_number: genNumber(),
+              registration_number: csvRegistrationNumber || genNumber(),
               qr_token: genToken(),
               status: "confirmed",
               responses,
