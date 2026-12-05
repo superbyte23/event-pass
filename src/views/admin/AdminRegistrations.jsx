@@ -450,7 +450,7 @@ export default function AdminRegistrations() {
   const exportCsv = () => {
     if (!rows) return;
     const fieldHeaders = formFields.map((f) => f.label);
-    const header = ["Registration", "Email", ...fieldHeaders, "Registered", "Status", "Checked in"];
+    const header = ["Registration", "QR Token", "Email", ...fieldHeaders, "Registered", "Status", "Checked in"];
     const lines = rows.map((x) => {
       const fieldValues = formFields.map((f) => {
         const val = x.reg.responses?.[f.id];
@@ -459,6 +459,7 @@ export default function AdminRegistrations() {
       });
       return [
         x.reg.registration_number,
+        x.reg.qr_token || "",
         x.user?.email || x.reg.guest_email || "",
         ...fieldValues,
         x.reg.created_date ? formatDateTime(x.reg.created_date) : "",
@@ -475,7 +476,7 @@ export default function AdminRegistrations() {
   };
 
   const downloadTemplate = () => {
-    const header = ["Registration", "Email", ...formFields.map((f) => f.label)];
+    const header = ["Registration", "QR Token", "Email", ...formFields.map((f) => f.label)];
     const csv = header.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",") + "\n";
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -528,7 +529,7 @@ export default function AdminRegistrations() {
       const firstRowLower = firstRow.map((c) => c.toLowerCase());
 
       // Detect header: exact match on known header names or form field labels
-      const knownHeaders = ["registration", "email", "registered", "status", "checked in", "check-in"];
+      const knownHeaders = ["registration", "qr token", "email", "registered", "status", "checked in", "check-in"];
       const hasKnownHeader = firstRowLower.some((c) => knownHeaders.includes(c));
       const hasFormFieldHeader = formFields.some((f) => firstRowLower.includes(f.label.toLowerCase()));
       const hasHeader = hasKnownHeader || hasFormFieldHeader;
@@ -540,6 +541,7 @@ export default function AdminRegistrations() {
       const columnToField = {};
       let emailColumnIdx = null;
       let registrationColumnIdx = null;
+      let qrTokenColumnIdx = -1;
 
       if (headerRow) {
         headerRow.forEach((col, idx) => {
@@ -550,6 +552,9 @@ export default function AdminRegistrations() {
           } else if (colLower === "registration") {
             // Reuse the exported registration number; generated per row when blank.
             if (registrationColumnIdx === null) registrationColumnIdx = idx;
+          } else if (colLower === "qr token" || colLower === "qr_token") {
+            // Keep the exported token so an already-issued QR still checks in.
+            if (qrTokenColumnIdx < 0) qrTokenColumnIdx = idx;
           } else {
             const field = formFields.find((f) => f.label.toLowerCase() === colLower);
             if (field) columnToField[idx] = field.id;
@@ -682,6 +687,8 @@ export default function AdminRegistrations() {
           detail.reason = "Waiting to save";
           const csvRegistrationNumber =
             registrationColumnIdx !== null ? (r[registrationColumnIdx] || "").trim() : "";
+          const csvQrToken =
+            qrTokenColumnIdx >= 0 ? (r[qrTokenColumnIdx] || "").trim() : "";
           batch.push({
             detailIndex: details.length,
             payload: {
@@ -690,7 +697,7 @@ export default function AdminRegistrations() {
               guest_name: guestName,
               guest_email: guestEmail,
               registration_number: csvRegistrationNumber || genNumber(),
-              qr_token: genToken(),
+              qr_token: csvQrToken || genToken(),
               status: "confirmed",
               responses,
               _importMode: true,
