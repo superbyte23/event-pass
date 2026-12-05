@@ -175,6 +175,10 @@ const SelectContent = React.forwardRef(
           }}
           className={cn(
             "relative z-50 max-h-96 w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+            // A modal Dialog sets body { pointer-events: none }; the portaled
+            // popover inherits it and its options become unclickable. Re-enable
+            // pointer events on the popover itself.
+            "pointer-events-auto",
             className
           )}
           {...props}>

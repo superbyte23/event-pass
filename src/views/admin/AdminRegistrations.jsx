@@ -19,8 +19,9 @@ import { fieldHasOptions, formatDateShort, formatDateTime } from "@/lib/event-ut
 import TicketPreviewModal from "@/components/TicketPreviewModal";
 import BulkTicketEmailDialog from "@/components/BulkTicketEmailDialog";
 import CheckInActivityDialog from "@/components/CheckInActivityDialog";
+import RegistrationFormDialog from "@/components/RegistrationFormDialog";
 import AdminCheckIn from "@/views/admin/AdminCheckIn";
-import { ArrowLeft, Search, Eye, ChevronLeft, ChevronRight, Download, Upload, Loader2, ScanLine, Activity, Trash2, CheckCheck, XCircle, RefreshCw, X, FileText, FileDown, Mail, Ticket as TicketIcon, Undo2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Search, Eye, ChevronLeft, ChevronRight, Download, Upload, Loader2, ScanLine, Activity, Trash2, CheckCheck, XCircle, RefreshCw, X, FileText, FileDown, Mail, Ticket as TicketIcon, Undo2, ExternalLink, UserPlus, Pencil, Columns3 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/lib/AuthContext";
@@ -195,6 +196,9 @@ export default function AdminRegistrations() {
   const [bulkMailOpen, setBulkMailOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
+  const [regFormOpen, setRegFormOpen] = useState(false);
+  const [editingReg, setEditingReg] = useState(null);
+  const [hiddenColumns, setHiddenColumns] = useState([]);
 
   const refreshRegs = useCallback(async () => {
     try {
@@ -216,6 +220,16 @@ export default function AdminRegistrations() {
   const closeImportModal = () => {
     if (importing) return;
     setImportModalOpen(false);
+  };
+
+  const openAddRegistration = () => {
+    setEditingReg(null);
+    setRegFormOpen(true);
+  };
+
+  const openEditRegistration = (reg) => {
+    setEditingReg(reg);
+    setRegFormOpen(true);
   };
 
   const toggleSelect = (id) => {
@@ -367,11 +381,22 @@ export default function AdminRegistrations() {
       (l || []).forEach((u) => { map[u.id] = u; });
       setUsers(map);
     }).catch(() => setUsers({}));
+    setHiddenColumns([]);
   }, [eventId]);
 
   const formFields = useMemo(() => event?.form_fields || [], [event]);
   // Email is already its own column, so don't repeat email-type fields.
   const tableFields = formFields.filter((f) => f.type !== "email" && f.label.toLowerCase() !== "name");
+  const columnOptions = [
+    { id: "registration", label: "Registration" },
+    { id: "name", label: "Name" },
+    ...tableFields.map((f) => ({ id: `field:${f.id}`, label: f.label || "Untitled field" })),
+    { id: "created", label: "Registered" },
+    { id: "status", label: "Status / Check-in" },
+    { id: "email", label: "Email" },
+  ];
+  const visibleColumnCount = columnOptions.filter((c) => !hiddenColumns.includes(c.id)).length;
+  const visibleTableFields = tableFields.filter((f) => !hiddenColumns.includes(`field:${f.id}`));
 
   const rows = useMemo(() => {
     if (!regs) return null;
@@ -747,6 +772,9 @@ export default function AdminRegistrations() {
                 {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
               </Button>
             )}
+            <Button size="sm" onClick={openAddRegistration} disabled={!event} aria-label="Add registration">
+              <UserPlus className="w-3.5 h-3.5" />
+            </Button>
             <Button size="sm" variant="outline" onClick={openImportModal} disabled={importing || !event} aria-label="Import CSV">
               {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
             </Button>
@@ -761,6 +789,9 @@ export default function AdminRegistrations() {
       <div className="hidden md:flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => history.back()}><ArrowLeft className="w-4 h-4 mr-1.5" /> Back</Button>
         <div className="flex items-center gap-2">
+          <Button size="sm" onClick={openAddRegistration} disabled={!event}>
+            <UserPlus className="w-3.5 h-3.5 mr-1" /> Add registration
+          </Button>
           <Button size="sm" variant="outline" onClick={openImportModal} disabled={importing || !event}>
             {importing ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Upload className="w-3.5 h-3.5 mr-1" />} Import CSV
           </Button>
@@ -873,6 +904,21 @@ export default function AdminRegistrations() {
             <SelectItem value="name_asc">Guest name</SelectItem>
           </SelectContent>
         </Select>
+        <Select
+          multiple
+          value={columnOptions.map((c) => c.id).filter((id) => !hiddenColumns.includes(id))}
+          onValueChange={(ids) => setHiddenColumns(columnOptions.map((c) => c.id).filter((id) => !ids.includes(id)))}
+        >
+          <SelectTrigger className="w-full sm:w-44" aria-label="Show or hide columns">
+            <Columns3 className="h-3.5 w-3.5 shrink-0" />
+            <span className="flex-1 truncate text-left">Columns ({visibleColumnCount})</span>
+          </SelectTrigger>
+          <SelectContent>
+            {columnOptions.map((c) => (
+              <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         </div>
 
       <Card className="overflow-hidden">
@@ -884,7 +930,7 @@ export default function AdminRegistrations() {
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 font-medium w-10">
+                  <th className="px-3 py-2 font-medium w-10">
                     <Checkbox
                       checked={allPageSelected}
                       indeterminate={somePageSelected && !allPageSelected}
@@ -892,41 +938,43 @@ export default function AdminRegistrations() {
                       aria-label="Select all"
                     />
                   </th>
-                  <th className="px-4 py-3 font-medium">Registration</th>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  {tableFields.map((f) => (
-                    <th key={f.id} className="px-4 py-3 font-medium">{f.label}</th>
+                  {!hiddenColumns.includes("registration") && <th className="px-3 py-2 font-medium">Registration</th>}
+                  {!hiddenColumns.includes("name") && <th className="px-3 py-2 font-medium">Name</th>}
+                  {visibleTableFields.map((f) => (
+                    <th key={f.id} className="px-3 py-2 font-medium">{f.label}</th>
                   ))}
-                  <th className="px-4 py-3 font-medium">Registered</th>
-                  <th className="px-4 py-3 font-medium">Status / Check-in</th>
-                  <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  {!hiddenColumns.includes("created") && <th className="px-3 py-2 font-medium">Registered</th>}
+                  {!hiddenColumns.includes("status") && <th className="px-3 py-2 font-medium">Status / Check-in</th>}
+                  {!hiddenColumns.includes("email") && <th className="px-3 py-2 font-medium">Email</th>}
+                  <th className="px-3 py-2 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {rows === null ? (
-                  <tr><td colSpan={7 + tableFields.length} className="px-4 py-10 text-center text-muted-foreground">Loading…</td></tr>
+                  <tr><td colSpan={2 + visibleColumnCount} className="px-4 py-10 text-center text-muted-foreground">Loading…</td></tr>
                 ) : pageRows.length === 0 ? (
-                  <tr><td colSpan={7 + tableFields.length} className="px-4 py-10 text-center text-muted-foreground">No registrations found.</td></tr>
+                  <tr><td colSpan={2 + visibleColumnCount} className="px-4 py-10 text-center text-muted-foreground">No registrations found.</td></tr>
                 ) : pageRows.map(({ reg, user }) => {
                   const displayEmail = user?.email || reg.guest_email;
                   const displayName = user?.full_name || reg.guest_name;
                   return (
                     <tr key={reg.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2">
                         <Checkbox
                           checked={selectedIds.has(reg.id)}
                           onCheckedChange={() => toggleSelect(reg.id)}
                           aria-label={`Select registration ${reg.registration_number}`}
                         />
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs">{reg.registration_number}</td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{displayName || "—"}</div>
-                        <div className="text-xs text-muted-foreground">{displayEmail || "—"}</div>
-                      </td>
-                      {tableFields.map((f) => (
-                        <td key={f.id} className="px-4 py-3">
+                      {!hiddenColumns.includes("registration") && <td className="px-3 py-2 font-mono text-xs">{reg.registration_number}</td>}
+                      {!hiddenColumns.includes("name") && (
+                        <td className="px-3 py-2">
+                          <div className="max-w-[260px] truncate font-medium" title={displayName || ""}>{displayName || "—"}</div>
+                          <div className="max-w-[260px] truncate text-xs text-muted-foreground" title={displayEmail || ""}>{displayEmail || "—"}</div>
+                        </td>
+                      )}
+                      {visibleTableFields.map((f) => (
+                        <td key={f.id} className="px-3 py-2">
                           {(() => {
                             const val = reg.responses?.[f.id];
                             if (val === undefined || val === null || val === "") return <span className="text-muted-foreground">—</span>;
@@ -935,15 +983,20 @@ export default function AdminRegistrations() {
                           })()}
                         </td>
                       ))}
-                      <td className="px-4 py-3 text-muted-foreground">{reg.created_date ? formatDateShort(reg.created_date) : "—"}</td>
-                      <td className="px-4 py-3">
-                        <RegStatusBadge status={reg.status} />
-                        <div className="mt-1 text-xs text-muted-foreground">{reg.checked_in_at ? formatDateTime(reg.checked_in_at) : "Not checked in"}</div>
-                      </td>
-                      <td className="px-4 py-3"><EmailStatusBadge status={reg.email_status} /></td>
-                      <td className="px-4 py-3 text-right">
+                      {!hiddenColumns.includes("created") && <td className="px-3 py-2 text-muted-foreground">{reg.created_date ? formatDateShort(reg.created_date) : "—"}</td>}
+                      {!hiddenColumns.includes("status") && (
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <RegStatusBadge status={reg.status} />
+                            <span className="text-xs text-muted-foreground">{reg.checked_in_at ? formatDateTime(reg.checked_in_at) : "Not checked in"}</span>
+                          </div>
+                        </td>
+                      )}
+                      {!hiddenColumns.includes("email") && <td className="px-3 py-2"><EmailStatusBadge status={reg.email_status} /></td>}
+                      <td className="px-3 py-2 text-right">
                         <div className="flex justify-end gap-1.5">
-                          <Button size="sm" variant="outline" onClick={() => setTicketReg(reg)}><Eye className="w-3.5 h-3.5" /></Button>
+                          <Button size="sm" variant="outline" onClick={() => openEditRegistration(reg)} title="Edit registration" aria-label="Edit registration"><Pencil className="w-3.5 h-3.5" /></Button>
+                          <Button size="sm" variant="outline" onClick={() => setTicketReg(reg)} title="Preview ticket" aria-label="Preview ticket"><Eye className="w-3.5 h-3.5" /></Button>
                         </div>
                       </td>
                     </tr>
@@ -984,9 +1037,9 @@ export default function AdminRegistrations() {
                         <div className="text-xs truncate text-muted-foreground">{displayEmail || "—"}</div>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                           <span>{reg.created_date ? formatDateShort(reg.created_date) : "—"}</span>
-                          {tableFields.length > 0 && (
+                          {visibleTableFields.length > 0 && (
                             <span className="hidden sm:inline">
-                              {tableFields.map((f) => {
+                              {visibleTableFields.map((f) => {
                                 const val = reg.responses?.[f.id];
                                 if (val === undefined || val === null || val === "") return null;
                                 const displayVal = Array.isArray(val) ? val.join(", ") : String(val);
@@ -996,15 +1049,26 @@ export default function AdminRegistrations() {
                           )}
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => setTicketReg(reg)}
-                        aria-label="View details"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Button>
+                      <div className="flex flex-col items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => openEditRegistration(reg)}
+                          aria-label="Edit registration"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => setTicketReg(reg)}
+                          aria-label="View details"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1085,6 +1149,13 @@ export default function AdminRegistrations() {
             )}
           </div>
         )}
+      />
+      <RegistrationFormDialog
+        event={event}
+        open={regFormOpen}
+        onOpenChange={setRegFormOpen}
+        registration={editingReg}
+        onSaved={refreshRegs}
       />
       <BulkTicketEmailDialog
         eventId={eventId}
